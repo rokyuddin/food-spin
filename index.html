@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What to Eat Today - Food Spin</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>🍽️ What to Eat Today?</h1>
+      <p class="subtitle">Let the wheel decide your lunch destiny!</p>
+
+      <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas"></canvas>
+      </div>
+
+      <button class="spin-button" id="spinButton">SPIN THE WHEEL!</button>
+
+      <div class="result-container">
+        <div class="result" id="result"></div>
+      </div>
+    </div>
+
+    <div class="custom-food-section">
+      <h2>📝 Add Your Own Foods</h2>
+      <form class="add-food-form" id="addFoodForm">
+        <input
+          type="text"
+          class="food-input"
+          id="foodInput"
+          placeholder="Enter a food item (e.g., Pad Thai)"
+          required
+        />
+        <button type="submit" class="add-button">Add Food</button>
+      </form>
+
+      <div class="custom-food-list" id="customFoodList">
+        <p class="empty-state">
+          No custom foods added yet. Add your favorites above!
+        </p>
+      </div>
+
+      <button
+        class="clear-all-button"
+        id="clearAllButton"
+        style="display: none"
+      >
+        Clear All Custom Foods
+      </button>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
