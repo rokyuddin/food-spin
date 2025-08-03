@@ -4,27 +4,32 @@ const spinButton = document.getElementById("spinButton");
 const resultDiv = document.getElementById("result");
 const addFoodForm = document.getElementById("addFoodForm");
 const foodInput = document.getElementById("foodInput");
+const categorySelect = document.getElementById("categorySelect");
 const customFoodList = document.getElementById("customFoodList");
 const clearAllButton = document.getElementById("clearAllButton");
+const historyList = document.getElementById("historyList");
+const filterButtons = document.querySelectorAll(".filter-button");
 
-// Default food options
+// Default food options with categories
 const defaultFoods = [
-  { name: "Pizza", emoji: "🍕", color: "#ff6b6b" },
-  { name: "Sushi", emoji: "🍣", color: "#4ecdc4" },
-  { name: "Burger", emoji: "🍔", color: "#ffe66d" },
-  { name: "Pasta", emoji: "🍝", color: "#a8e6cf" },
-  { name: "Tacos", emoji: "🌮", color: "#ff8b94" },
-  { name: "Salad", emoji: "🥗", color: "#c7ceea" },
-  { name: "Ramen", emoji: "🍜", color: "#ffd93d" },
-  { name: "Sandwich", emoji: "🥪", color: "#6bcf7f" },
-  { name: "Curry", emoji: "🍛", color: "#ff6f61" },
-  { name: "Fried Chicken", emoji: "🍗", color: "#f4a261" },
-  { name: "Pho", emoji: "🍲", color: "#e76f51" },
-  { name: "BBQ", emoji: "🍖", color: "#2a9d8f" },
+  { name: "Pizza", emoji: "🍕", color: "#ff6b6b", category: "lunch" },
+  { name: "Sushi", emoji: "🍣", color: "#4ecdc4", category: "lunch" },
+  { name: "Burger", emoji: "🍔", color: "#ffe66d", category: "lunch" },
+  { name: "Pasta", emoji: "🍝", color: "#a8e6cf", category: "dinner" },
+  { name: "Tacos", emoji: "🌮", color: "#ff8b94", category: "lunch" },
+  { name: "Salad", emoji: "🥗", color: "#c7ceea", category: "lunch" },
+  { name: "Ramen", emoji: "🍜", color: "#ffd93d", category: "dinner" },
+  { name: "Sandwich", emoji: "🥪", color: "#6bcf7f", category: "lunch" },
+  { name: "Curry", emoji: "🍛", color: "#ff6f61", category: "dinner" },
+  { name: "Fried Chicken", emoji: "🍗", color: "#f4a261", category: "lunch" },
+  { name: "Pho", emoji: "🍲", color: "#e76f51", category: "dinner" },
+  { name: "BBQ", emoji: "🍖", color: "#2a9d8f", category: "dinner" },
 ];
 
 // Custom foods array (loaded from localStorage)
 let customFoods = JSON.parse(localStorage.getItem("customFoods")) || [];
+let history = JSON.parse(localStorage.getItem("foodHistory")) || [];
+let currentFilter = "all";
 
 // Available emojis and colors for custom foods
 const foodEmojis = [
@@ -121,9 +126,25 @@ const foodColors = [
 let currentRotation = 0;
 let isSpinning = false;
 
-// Combine default and custom foods
-function getAllFoods() {
-  return [...defaultFoods, ...customFoods];
+// Get filtered foods based on current filter
+function getFilteredFoods() {
+  const allFoods = [...defaultFoods, ...customFoods];
+
+  switch (currentFilter) {
+    case "favorites":
+      return allFoods.filter((food) => food.favorite);
+    case "excluded":
+      return allFoods.filter((food) => food.excluded);
+    case "breakfast":
+    case "lunch":
+    case "dinner":
+    case "snack":
+      return allFoods.filter(
+        (food) => food.category === currentFilter && !food.excluded
+      );
+    default:
+      return allFoods.filter((food) => !food.excluded);
+  }
 }
 
 // Set canvas size
@@ -135,7 +156,7 @@ function setCanvasSize() {
 
 // Draw the wheel
 function drawWheel(rotation = 0) {
-  const foods = getAllFoods();
+  const foods = getFilteredFoods();
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
   const radius = Math.min(centerX, centerY) - 10;
@@ -144,6 +165,15 @@ function drawWheel(rotation = 0) {
   ctx.save();
   ctx.translate(centerX, centerY);
   ctx.rotate(rotation);
+
+  if (foods.length === 0) {
+    ctx.fillStyle = "#999";
+    ctx.font = "bold 20px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("No foods available", 0, 0);
+    ctx.restore();
+    return;
+  }
 
   const anglePerSlice = (2 * Math.PI) / foods.length;
 
@@ -198,10 +228,10 @@ function spin() {
   spinButton.disabled = true;
   resultDiv.classList.remove("show");
 
-  const foods = getAllFoods();
+  const foods = getFilteredFoods();
   if (foods.length === 0) {
     resultDiv.innerHTML =
-      '<span class="food-emoji">😅</span>Add some foods first!';
+      '<span class="food-emoji">😅</span>No foods available!';
     resultDiv.classList.add("show");
     isSpinning = false;
     spinButton.disabled = false;
@@ -238,6 +268,9 @@ function spin() {
       );
       const winner = foods[winnerIndex];
 
+      // Add to history
+      addToHistory(winner);
+
       // Show result
       setTimeout(() => {
         resultDiv.innerHTML = `<span class="food-emoji">${winner.emoji}</span>${winner.name}`;
@@ -250,6 +283,42 @@ function spin() {
   }
 
   animate();
+}
+
+// Add to history
+function addToHistory(food) {
+  const historyItem = {
+    name: food.name,
+    emoji: food.emoji,
+    date: new Date().toLocaleString(),
+  };
+
+  history.unshift(historyItem);
+  if (history.length > 10) {
+    history = history.slice(0, 10);
+  }
+
+  localStorage.setItem("foodHistory", JSON.stringify(history));
+  updateHistoryList();
+}
+
+// Update history list
+function updateHistoryList() {
+  if (history.length === 0) {
+    historyList.innerHTML =
+      '<p class="empty-state">No history yet. Spin the wheel to get started!</p>';
+  } else {
+    historyList.innerHTML = history
+      .map(
+        (item) => `
+                    <div class="history-item">
+                        <span>${item.emoji} ${item.name}</span>
+                        <span class="history-date">${item.date}</span>
+                    </div>
+                `
+      )
+      .join("");
+  }
 }
 
 // Create confetti effect
@@ -280,17 +349,41 @@ function createConfetti() {
 }
 
 // Add custom food
-function addCustomFood(name) {
+function addCustomFood(name, category) {
   const emoji = foodEmojis[Math.floor(Math.random() * foodEmojis.length)];
   const color = foodColors[Math.floor(Math.random() * foodColors.length)];
 
-  const newFood = { name, emoji, color };
+  const newFood = {
+    name,
+    emoji,
+    color,
+    category,
+    favorite: false,
+    excluded: false,
+    custom: true,
+  };
   customFoods.push(newFood);
 
   // Save to localStorage
   localStorage.setItem("customFoods", JSON.stringify(customFoods));
 
   // Update UI
+  updateCustomFoodList();
+  drawWheel(currentRotation);
+}
+
+// Toggle favorite
+function toggleFavorite(index) {
+  customFoods[index].favorite = !customFoods[index].favorite;
+  localStorage.setItem("customFoods", JSON.stringify(customFoods));
+  updateCustomFoodList();
+  drawWheel(currentRotation);
+}
+
+// Toggle exclude
+function toggleExclude(index) {
+  customFoods[index].excluded = !customFoods[index].excluded;
+  localStorage.setItem("customFoods", JSON.stringify(customFoods));
   updateCustomFoodList();
   drawWheel(currentRotation);
 }
@@ -314,8 +407,25 @@ function updateCustomFoodList() {
       .map(
         (food, index) => `
                     <div class="custom-food-item">
-                        <span class="food-name">${food.emoji} ${food.name}</span>
-                        <button class="remove-button" onclick="removeCustomFood(${index})">Remove</button>
+                        <div class="food-info">
+                            <span class="food-name">${food.emoji} ${
+          food.name
+        }</span>
+                            <span class="food-category">${food.category}</span>
+                        </div>
+                        <div class="food-actions">
+                            <button class="action-button favorite-button ${
+                              food.favorite ? "active" : ""
+                            }" onclick="toggleFavorite(${index})" title="Favorite">
+                                ${food.favorite ? "★" : "☆"}
+                            </button>
+                            <button class="action-button exclude-button ${
+                              food.excluded ? "active" : ""
+                            }" onclick="toggleExclude(${index})" title="Exclude from wheel">
+                                ${food.excluded ? "✕" : "○"}
+                            </button>
+                            <button class="remove-button" onclick="removeCustomFood(${index})">Remove</button>
+                        </div>
                     </div>
                 `
       )
@@ -334,11 +444,21 @@ function clearAllCustomFoods() {
   }
 }
 
+// Set filter
+function setFilter(filter) {
+  currentFilter = filter;
+  filterButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filter === filter);
+  });
+  drawWheel(currentRotation);
+}
+
 // Initialize
 function init() {
   setCanvasSize();
   drawWheel();
   updateCustomFoodList();
+  updateHistoryList();
 }
 
 // Event listeners
@@ -346,18 +466,24 @@ spinButton.addEventListener("click", spin);
 addFoodForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const foodName = foodInput.value.trim();
+  const category = categorySelect.value;
   if (foodName) {
-    addCustomFood(foodName);
+    addCustomFood(foodName, category);
     foodInput.value = "";
   }
 });
 clearAllButton.addEventListener("click", clearAllCustomFoods);
+filterButtons.forEach((btn) => {
+  btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+});
 window.addEventListener("resize", () => {
   setCanvasSize();
   drawWheel(currentRotation);
 });
 
-// Make removeCustomFood globally accessible
+// Make functions globally accessible
+window.toggleFavorite = toggleFavorite;
+window.toggleExclude = toggleExclude;
 window.removeCustomFood = removeCustomFood;
 
 // Start the app

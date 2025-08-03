@@ -23,6 +23,24 @@
       </div>
     </div>
 
+    <div class="filter-section">
+      <div class="filter-buttons">
+        <button class="filter-button active" data-filter="all">
+          All Foods
+        </button>
+        <button class="filter-button" data-filter="favorites">
+          Favorites Only
+        </button>
+        <button class="filter-button" data-filter="excluded">
+          Show Excluded
+        </button>
+        <button class="filter-button" data-filter="breakfast">Breakfast</button>
+        <button class="filter-button" data-filter="lunch">Lunch</button>
+        <button class="filter-button" data-filter="dinner">Dinner</button>
+        <button class="filter-button" data-filter="snack">Snack</button>
+      </div>
+    </div>
+
     <div class="custom-food-section">
       <h2>📝 Add Your Own Foods</h2>
       <form class="add-food-form" id="addFoodForm">
@@ -33,6 +51,12 @@
           placeholder="Enter a food item (e.g., Pad Thai)"
           required
         />
+        <select class="category-select" id="categorySelect">
+          <option value="lunch">Lunch</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="dinner">Dinner</option>
+          <option value="snack">Snack</option>
+        </select>
         <button type="submit" class="add-button">Add Food</button>
       </form>
 
@@ -51,6 +75,14 @@
       </button>
     </div>
 
+    <div class="history-section">
+      <h3>📜 Recent History</h3>
+      <div class="history-list" id="historyList">
+        <p class="empty-state">
+          No history yet. Spin the wheel to get started!
+        </p>
+      </div>
+    </div>
     <script src="script.js"></script>
   </body>
 </html>
