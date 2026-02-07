@@ -9,6 +9,8 @@ const customFoodList = document.getElementById("customFoodList");
 const clearAllButton = document.getElementById("clearAllButton");
 const historyList = document.getElementById("historyList");
 const filterButtons = document.querySelectorAll(".filter-button");
+const boostFavoritesToggle = document.getElementById("boostFavoritesToggle");
+const avoidRecentToggle = document.getElementById("avoidRecentToggle");
 
 // Default food options with categories
 const defaultFoods = [
@@ -30,6 +32,10 @@ const defaultFoods = [
 let customFoods = JSON.parse(localStorage.getItem("customFoods")) || [];
 let history = JSON.parse(localStorage.getItem("foodHistory")) || [];
 let currentFilter = "all";
+let settings = JSON.parse(localStorage.getItem("foodSettings")) || {
+  boostFavorites: false,
+  avoidRecent: false,
+};
 
 // Available emojis and colors for custom foods
 const foodEmojis = [
@@ -129,22 +135,54 @@ let isSpinning = false;
 // Get filtered foods based on current filter
 function getFilteredFoods() {
   const allFoods = [...defaultFoods, ...customFoods];
+  const recentLimit = 3;
 
+  let filteredFoods;
   switch (currentFilter) {
     case "favorites":
-      return allFoods.filter((food) => food.favorite);
+      filteredFoods = allFoods.filter((food) => food.favorite);
+      break;
     case "excluded":
-      return allFoods.filter((food) => food.excluded);
+      filteredFoods = allFoods.filter((food) => food.excluded);
+      break;
     case "breakfast":
     case "lunch":
     case "dinner":
     case "snack":
-      return allFoods.filter(
+      filteredFoods = allFoods.filter(
         (food) => food.category === currentFilter && !food.excluded
       );
+      break;
     default:
-      return allFoods.filter((food) => !food.excluded);
+      filteredFoods = allFoods.filter((food) => !food.excluded);
+      break;
   }
+
+  let adjustedFoods = filteredFoods;
+  if (settings.avoidRecent && history.length > 0) {
+    const recentNames = new Set(
+      history.slice(0, recentLimit).map((item) => item.name)
+    );
+    const withoutRecent = filteredFoods.filter(
+      (food) => !recentNames.has(food.name)
+    );
+    if (withoutRecent.length > 0) {
+      adjustedFoods = withoutRecent;
+    }
+  }
+
+  if (settings.boostFavorites) {
+    const boostedFoods = [];
+    adjustedFoods.forEach((food) => {
+      boostedFoods.push(food);
+      if (food.favorite) {
+        boostedFoods.push({ ...food });
+      }
+    });
+    return boostedFoods;
+  }
+
+  return adjustedFoods;
 }
 
 // Set canvas size
@@ -459,6 +497,8 @@ function init() {
   drawWheel();
   updateCustomFoodList();
   updateHistoryList();
+  boostFavoritesToggle.checked = settings.boostFavorites;
+  avoidRecentToggle.checked = settings.avoidRecent;
 }
 
 // Event listeners
@@ -475,6 +515,16 @@ addFoodForm.addEventListener("submit", (e) => {
 clearAllButton.addEventListener("click", clearAllCustomFoods);
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+});
+boostFavoritesToggle.addEventListener("change", () => {
+  settings.boostFavorites = boostFavoritesToggle.checked;
+  localStorage.setItem("foodSettings", JSON.stringify(settings));
+  drawWheel(currentRotation);
+});
+avoidRecentToggle.addEventListener("change", () => {
+  settings.avoidRecent = avoidRecentToggle.checked;
+  localStorage.setItem("foodSettings", JSON.stringify(settings));
+  drawWheel(currentRotation);
 });
 window.addEventListener("resize", () => {
   setCanvasSize();
